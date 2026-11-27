@@ -34,6 +34,10 @@ jobs:
 
       - name: Verify SDK components
         run: |
+          echo "Toolchain contents:"
+          find "$OO_PS4_TOOLCHAIN" -maxdepth 4 -type f | grep -E "(VideoOut.h|crt1.o|create-fself|create-gp4|PkgTool.Core|graphics.cpp)" | head -80 || true
+          echo "Toolchain binary directory:"
+          ls -la "$OO_PS4_TOOLCHAIN/bin/linux" || true
           test -f "$OO_PS4_TOOLCHAIN/link.x"
           test -f openorbis-src/samples/_common/graphics.cpp
           test -f openorbis-src/samples/_common/graphics.h
