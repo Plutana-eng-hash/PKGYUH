@@ -22,7 +22,7 @@ jobs:
           path: openorbis-src
 
       - name: Install build dependencies
-        run: sudo apt-get update && sudo apt-get install -y make curl tar
+        run: sudo apt-get update && sudo apt-get install -y make curl tar lld
 
       - name: Download OpenOrbis toolchain
         run: |
