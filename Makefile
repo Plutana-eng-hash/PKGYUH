@@ -8,6 +8,7 @@ CXX := clang++
 LD := ld.lld
 PKGTOOLS := $(TOOLCHAIN)/bin/linux
 INTDIR := build
+COMMONDIR ?= $(COMMONDIR)
 CFLAGS := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -c -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include
 CXXFLAGS := $(CFLAGS) -isystem $(TOOLCHAIN)/include/c++/v1 -I$(TOOLCHAIN)/samples/_common
 LIBS := -lc -lkernel -lc++ -lSceVideoOut
