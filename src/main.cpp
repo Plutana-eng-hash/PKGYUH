@@ -3,6 +3,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <sstream>
 #include "graphics.h"
 
 #define W 1920
@@ -15,6 +16,7 @@ static Snow snow[FLAKES];
 static char logs[LOGS][88];
 static int logCount = 0;
 static int frameId = 0;
+std::stringstream debugLogStream;
 
 static Color rgb(unsigned char r, unsigned char g, unsigned char b) { Color c = {r,g,b}; return c; }
 static void logLine(const char *s) {
@@ -76,11 +78,11 @@ static void render(Scene2D *s) {
 int main() {
     setvbuf(stdout,NULL,_IONBF,0);
     srand((unsigned)time(NULL));
-    Scene2D scene(W,H,4);
+    Scene2D *scene = new Scene2D(W,H,4);
     logLine("FROST LOADER STARTED");
     logLine("NATIVE SCEVIDEOOUT RENDERER");
     logLine("PAYLOAD HANDOFF REQUIRES EXTERNAL LOADER");
-    if(!scene.Init(0xC000000,2)) {
+    if(!scene->Init(0xC000000,2)) {
         logLine("VIDEO OUTPUT INITIALIZATION FAILED");
         for(;;) usleep(1000000);
     }
@@ -89,10 +91,10 @@ int main() {
         snow[i].speed=1+(rand()%4); snow[i].size=1+(rand()%2);
     }
     for(;;) {
-        render(&scene);
-        scene.SubmitFlip(frameId);
-        scene.FrameWait(frameId);
-        scene.FrameBufferSwap();
+        render(scene);
+        scene->SubmitFlip(frameId);
+        scene->FrameWait(frameId);
+        scene->FrameBufferSwap();
         ++frameId;
     }
     return 0;
