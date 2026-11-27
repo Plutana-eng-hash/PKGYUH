@@ -14,13 +14,6 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Checkout OpenOrbis sample support sources
-        uses: actions/checkout@v4
-        with:
-          repository: OpenOrbis/OpenOrbis-PS4-Toolchain
-          ref: master
-          path: openorbis-src
-
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y make curl tar
 
@@ -34,13 +27,9 @@ jobs:
 
       - name: Verify SDK components
         run: |
-          echo "Toolchain contents:"
-          find "$OO_PS4_TOOLCHAIN" -maxdepth 4 -type f | grep -E "(VideoOut.h|crt1.o|create-fself|create-gp4|PkgTool.Core|graphics.cpp)" | head -80 || true
-          echo "Toolchain binary directory:"
-          ls -la "$OO_PS4_TOOLCHAIN/bin/linux" || true
           test -f "$OO_PS4_TOOLCHAIN/link.x"
-          test -f openorbis-src/samples/_common/graphics.cpp
-          test -f openorbis-src/samples/_common/graphics.h
+          test -f "$OO_PS4_TOOLCHAIN/samples/_common/graphics.cpp"
+          test -f "$OO_PS4_TOOLCHAIN/samples/_common/graphics.h"
           test -f "$OO_PS4_TOOLCHAIN/include/orbis/VideoOut.h"
           test -x "$OO_PS4_TOOLCHAIN/bin/linux/create-fself"
           test -x "$OO_PS4_TOOLCHAIN/bin/linux/create-gp4"
@@ -51,7 +40,7 @@ jobs:
       - name: Build native PS4 ELF and package
         run: |
           make clean
-          make COMMONDIR="$GITHUB_WORKSPACE/openorbis-src/samples/_common"
+          make
           test -s eboot.bin
           test -s IV0000-FRST00001_00-FROSTLOADER00001.pkg
 
