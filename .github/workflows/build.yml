@@ -1,0 +1,44 @@
+name: Build PS4 PKG
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+      - name: Checkout OpenOrbis homebrew packaging helpers
+        uses: actions/checkout@v4
+        with:
+          repository: Kravickas/PS4-apps
+          ref: main
+          path: packaging-template
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y make python3 libicu-dev
+      - name: Download OpenOrbis toolchain
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/oosdk"
+          curl -fL https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz -o /tmp/oosdk.tar.gz
+          tar -xzf /tmp/oosdk.tar.gz -C "$GITHUB_WORKSPACE/oosdk"
+          echo "OO_PS4_TOOLCHAIN=$GITHUB_WORKSPACE/oosdk/OpenOrbis/PS4Toolchain" >> "$GITHUB_ENV"
+      - name: Stage package resources
+        run: |
+          mkdir -p sce_sys/about tools
+          cp packaging-template/tools/make_gp4.py tools/
+          cp packaging-template/sce_sys/icon0.png sce_sys/icon0.png
+          cp "$OO_PS4_TOOLCHAIN/sce_sys/about/right.sprx" sce_sys/about/right.sprx
+      - name: Build ELF and PKG
+        run: |
+          make eboot.bin
+          python3 tools/make_gp4.py --out pkg.gp4 --content-id IV0000-FRST00001_00-FROSTLOADER00001 eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_sys/about/right.sprx
+          "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_build pkg.gp4 .
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: FrostLoader-PS4
+          path: |
+            *.pkg
+            eboot.bin
+            build/frost.elf
