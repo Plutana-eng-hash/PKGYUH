@@ -8,9 +8,9 @@ CXX := clang++
 LD := ld.lld
 PKGTOOLS := $(TOOLCHAIN)/bin/linux
 INTDIR := build
-COMMONDIR ?= $(COMMONDIR)
+COMMONDIR ?= $(TOOLCHAIN)/samples/_common
 CFLAGS := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -c -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include
-CXXFLAGS := $(CFLAGS) -isystem $(TOOLCHAIN)/include/c++/v1 -I$(TOOLCHAIN)/samples/_common
+CXXFLAGS := $(CFLAGS) -isystem $(TOOLCHAIN)/include/c++/v1 -I$(COMMONDIR)
 LIBS := -lc -lkernel -lc++ -lSceVideoOut
 LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr -L$(TOOLCHAIN)/lib $(LIBS) $(TOOLCHAIN)/lib/crt1.o
 
@@ -23,7 +23,7 @@ $(INTDIR):
 $(INTDIR)/main.o: src/main.cpp | $(INTDIR)
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
-$(INTDIR)/graphics.o: $(TOOLCHAIN)/samples/_common/graphics.cpp | $(INTDIR)
+$(INTDIR)/graphics.o: $(COMMONDIR)/graphics.cpp | $(INTDIR)
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 eboot.bin: $(INTDIR)/main.o $(INTDIR)/graphics.o
