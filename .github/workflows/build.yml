@@ -28,11 +28,11 @@ jobs:
           mkdir -p sce_sys/about tools
           cp packaging-template/tools/make_gp4.py tools/
           cp packaging-template/sce_sys/icon0.png sce_sys/icon0.png
-          cp "$OO_PS4_TOOLCHAIN/sce_sys/about/right.sprx" sce_sys/about/right.sprx
       - name: Build ELF and PKG
         run: |
           make eboot.bin
-          python3 tools/make_gp4.py --out pkg.gp4 --content-id IV0000-FRST00001_00-FROSTLOADER00001 eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_sys/about/right.sprx
+          make sce_sys/param.sfo
+          python3 tools/make_gp4.py --out pkg.gp4 --content-id IV0000-FRST00001_00-FROSTLOADER00001 eboot.bin sce_sys/param.sfo sce_sys/icon0.png
           "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_build pkg.gp4 .
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
