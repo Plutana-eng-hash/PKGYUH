@@ -32,6 +32,33 @@ jobs:
           test -d "$GITHUB_WORKSPACE/oosdk/OpenOrbis/PS4Toolchain"
           echo "OO_PS4_TOOLCHAIN=$GITHUB_WORKSPACE/oosdk/OpenOrbis/PS4Toolchain" >> "$GITHUB_ENV"
 
+      - name: Generate Frost Loader icon
+        run: |
+          sudo apt-get install -y python3-pil
+          mkdir -p sce_sys
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          im = Image.new("RGB", (512, 512), (5, 7, 12))
+          d = ImageDraw.Draw(im)
+          d.rounded_rectangle((24, 24, 488, 488), radius=72, outline=(235, 240, 248), width=5)
+          cx = cy = 256
+          for angle in range(0, 360, 60):
+              import math
+              a = math.radians(angle)
+              x1, y1 = cx - int(145*math.cos(a)), cy - int(145*math.sin(a))
+              x2, y2 = cx + int(145*math.cos(a)), cy + int(145*math.sin(a))
+              d.line((x1,y1,x2,y2), fill=(240,245,255), width=9)
+              for sign in (-1, 1):
+                  bx, by = cx + sign*int(108*math.cos(a)), cy + sign*int(108*math.sin(a))
+                  for side in (-1, 1):
+                      ba = a + math.pi + side*math.radians(42)
+                      d.line((bx,by,bx+int(38*math.cos(ba)),by+int(38*math.sin(ba))), fill=(240,245,255), width=7)
+          d.ellipse((224,224,288,288), fill=(255,255,255))
+          font = ImageFont.load_default()
+          d.text((190, 420), "FROST LOADER", font=font, fill=(245,245,250))
+          im.save("sce_sys/icon0.png")
+          PY
+
       - name: Build native PS4 ELF and package
         run: |
           make clean
