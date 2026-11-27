@@ -3,42 +3,52 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
-      - name: Checkout OpenOrbis homebrew packaging helpers
-        uses: actions/checkout@v4
-        with:
-          repository: Kravickas/PS4-apps
-          ref: main
-          path: packaging-template
+
       - name: Install build dependencies
-        run: sudo apt-get update && sudo apt-get install -y make python3 libicu-dev
+        run: sudo apt-get update && sudo apt-get install -y make curl tar
+
       - name: Download OpenOrbis toolchain
         run: |
           mkdir -p "$GITHUB_WORKSPACE/oosdk"
-          curl -fL https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz -o /tmp/oosdk.tar.gz
+          curl -fL --retry 3 https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz -o /tmp/oosdk.tar.gz
           tar -xzf /tmp/oosdk.tar.gz -C "$GITHUB_WORKSPACE/oosdk"
+          test -d "$GITHUB_WORKSPACE/oosdk/OpenOrbis/PS4Toolchain"
           echo "OO_PS4_TOOLCHAIN=$GITHUB_WORKSPACE/oosdk/OpenOrbis/PS4Toolchain" >> "$GITHUB_ENV"
-      - name: Stage package resources
+
+      - name: Verify SDK components
         run: |
-          mkdir -p sce_sys/about tools
-          cp packaging-template/tools/make_gp4.py tools/
-          cp packaging-template/sce_sys/icon0.png sce_sys/icon0.png
-      - name: Build ELF and PKG
+          test -f "$OO_PS4_TOOLCHAIN/link.x"
+          test -f "$OO_PS4_TOOLCHAIN/samples/_common/graphics.cpp"
+          test -f "$OO_PS4_TOOLCHAIN/samples/_common/graphics.h"
+          test -x "$OO_PS4_TOOLCHAIN/bin/linux/create-fself"
+          test -x "$OO_PS4_TOOLCHAIN/bin/linux/create-gp4"
+          test -x "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core"
+          test -f "$OO_PS4_TOOLCHAIN/lib/crt1.o"
+          test -f sce_sys/icon0.png
+
+      - name: Build native PS4 ELF and package
         run: |
-          make eboot.bin
-          make sce_sys/param.sfo
-          python3 tools/make_gp4.py --out pkg.gp4 --content-id IV0000-FRST00001_00-FROSTLOADER00001 eboot.bin sce_sys/param.sfo sce_sys/icon0.png
-          "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_build pkg.gp4 .
+          make clean
+          make
+          test -s eboot.bin
+          test -s IV0000-FRST00001_00-FROSTLOADER00001.pkg
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: FrostLoader-PS4
+          if-no-files-found: error
           path: |
-            *.pkg
+            IV0000-FRST00001_00-FROSTLOADER00001.pkg
             eboot.bin
             build/frost.elf
